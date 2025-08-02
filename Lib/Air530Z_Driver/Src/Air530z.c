@@ -1,0 +1,60 @@
+#include "Air530z.h"
+
+Air530zStateTypeDef Air530zState;
+
+
+void Air530z_Init() {
+    // Set command "PCAS03", which select specific lines back
+    // command format : $PCAS03,nGGA,nGLL,nGSA,nGSV,nRMC,nVTG,nZDA,nANT,nDHV,nLPS,res1,res2, nUTC, nGST, res3, res4, res5, nTIM * CS<CR><LF>
+    char cmdraw[] ="PCAS03,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0";
+    char cs = 0;
+    for (unsigned int i = 0;i < strlen(cmdraw);i++) {
+        cs ^= cmdraw[i];
+    }
+    char cmd[strlen(cmdraw) + 6];
+    sprintf(cmd, "$%s*%02X\r\n", cmdraw, cs);
+    // Send command
+
+    //HAL_UART_Transmit_IT(&huart1, (uint8_t *)cmd, strlen(cmd));
+    HAL_UART_Transmit_DMA(&huart2, (uint8_t *)cmd, strlen(cmd));
+    //HAL_UART_Transmit(&huart2, (uint8_t *)cmd, strlen(cmd), HAL_MAX_DELAY);
+
+    // Set state
+    Air530zState = DataReceive;
+}
+
+void Air530z_Process(uint8_t * RxData, uint16_t RxLen) {
+    // GGA format : $-GGA,UTCtime,lat,uLat,lon,uLon,FS,numSv,HDOP,msl,uMsl,sep,uSep,diffAge, diffSta * CS<CR><LF>
+    // GGA example : $GNGGA,051243.000,3943.53613,N,11610.12052,E,1,21,1.3,44.4,M,-10.5,M,,*53
+    // Split the data by getting the index of ','
+    int index[17] = {0};
+    int j = 1;
+    for (int i = 0;i < RxLen;i++) {
+        if (RxData[i] == ',') {
+            index[j] = i;
+            j++;
+        }
+    }
+    if (j < 17) {
+        //---------------------------
+        // Test
+        //HAL_UART_Transmit_IT(&huart1, (uint8_t *)RxData, RxLen);
+
+        HAL_UART_Transmit_DMA(&huart1, "NO DATA", 7);
+        // Set the state
+        Air530zState = DataReceive;
+        return;
+    }
+    // Get the height
+    // 2 for the decimal(and the dot), 4 for the integer
+    char height[6] = {0};
+    memcpy(height, RxData + index[9] + 1, index[10] - index[9] - 1);
+    height[index[10] - index[9]] = '\n';
+
+    // Set the state
+    Air530zState = DataReceive;
+
+    //-----------------------------
+    // Test
+    HAL_UART_Transmit_DMA(&huart1, (uint8_t *)RxData, RxLen);
+}
