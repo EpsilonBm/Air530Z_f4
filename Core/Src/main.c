@@ -134,7 +134,7 @@ int main(void)
   // Using DMA and the Idle
   HAL_UARTEx_ReceiveToIdle_DMA(&huart2, RxData, sizeof(RxData));
   __HAL_DMA_DISABLE_IT(&hdma_usart2_rx, DMA_IT_HT);
-
+  Air530z_Set_ODR(_2Hz);
   /* USER CODE END 2 */
 
   /* Infinite loop */

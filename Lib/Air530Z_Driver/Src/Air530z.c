@@ -1,7 +1,8 @@
 #include "Air530z.h"
 
-Air530zStateTypeDef Air530zState;
-
+Air530zState_t Air530zState;
+Air530zRawData_t Air530zRawData;
+Air530zData_t Air530zData;
 
 void Air530z_Init() {
     // Set command "PCAS03", which select specific lines back
@@ -16,8 +17,8 @@ void Air530z_Init() {
     // Send command
 
     //HAL_UART_Transmit_IT(&huart1, (uint8_t *)cmd, strlen(cmd));
-    HAL_UART_Transmit_DMA(&huart2, (uint8_t *)cmd, strlen(cmd));
-    //HAL_UART_Transmit(&huart2, (uint8_t *)cmd, strlen(cmd), HAL_MAX_DELAY);
+    //HAL_UART_Transmit_DMA(&huart2, (uint8_t *)cmd, strlen(cmd));
+    HAL_UART_Transmit(&huart2, (uint8_t *)cmd, strlen(cmd), HAL_MAX_DELAY);
 
     // Set state
     Air530zState = DataReceive;
@@ -36,11 +37,7 @@ void Air530z_Process(uint8_t * RxData, uint16_t RxLen) {
         }
     }
     if (j < 17) {
-        //---------------------------
-        // Test
-        //HAL_UART_Transmit_IT(&huart1, (uint8_t *)RxData, RxLen);
-
-        HAL_UART_Transmit_DMA(&huart1, "NO DATA", 7);
+        HAL_UART_Transmit_DMA(&huart1, "NO DATA\r\n", 9);
         // Set the state
         Air530zState = DataReceive;
         return;
@@ -50,11 +47,34 @@ void Air530z_Process(uint8_t * RxData, uint16_t RxLen) {
     char height[6] = {0};
     memcpy(height, RxData + index[9] + 1, index[10] - index[9] - 1);
     height[index[10] - index[9]] = '\n';
+    strcpy(Air530zRawData.height, height);
+
+    // Send the data
+    Air530z_Send_Data();
 
     // Set the state
     Air530zState = DataReceive;
 
     //-----------------------------
     // Test
-    HAL_UART_Transmit_DMA(&huart1, (uint8_t *)RxData, RxLen);
+    //HAL_UART_Transmit_DMA(&huart1, (uint8_t *)RxData, RxLen);
+}
+
+void Air530z_Send_Data() {
+    //-----------------------------
+    // Test
+    // Height:
+    HAL_UART_Transmit_DMA(&huart1, (uint8_t *)Air530zRawData.height, strlen(Air530zRawData.height));
+}
+
+void Air530z_Set_ODR(Air530zODR_t ODR) {
+    char cmdraw[18];
+    sprintf(cmdraw, "PCAS02,%d", (int)ODR);
+    char cs = 0;
+    for (unsigned int i = 0;i < strlen(cmdraw);i++) {
+        cs ^= cmdraw[i];
+    }
+    char cmd[strlen(cmdraw) + 6];
+    sprintf(cmd, "$%s*%02X\r\n", cmdraw, cs);
+    HAL_UART_Transmit(&huart2, (uint8_t *)cmd, strlen(cmd), HAL_MAX_DELAY);
 }
