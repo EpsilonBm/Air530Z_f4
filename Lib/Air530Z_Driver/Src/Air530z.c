@@ -4,6 +4,9 @@ Air530zState_t Air530zState;
 Air530zRawData_t Air530zRawData;
 Air530zData_t Air530zData;
 
+/**
+  * @brief  The init of the sensor
+  */
 void Air530z_Init() {
     // Set command "PCAS03", which select specific lines back
     // command format : $PCAS03,nGGA,nGLL,nGSA,nGSV,nRMC,nVTG,nZDA,nANT,nDHV,nLPS,res1,res2, nUTC, nGST, res3, res4, res5, nTIM * CS<CR><LF>
@@ -24,6 +27,9 @@ void Air530z_Init() {
     Air530zState = DataReceive;
 }
 
+/**
+  * @brief  The simple process of the raw data from the sensor
+  */
 void Air530z_Process(uint8_t * RxData, uint16_t RxLen) {
     // GGA format : $-GGA,UTCtime,lat,uLat,lon,uLon,FS,numSv,HDOP,msl,uMsl,sep,uSep,diffAge, diffSta * CS<CR><LF>
     // GGA example : $GNGGA,051243.000,3943.53613,N,11610.12052,E,1,21,1.3,44.4,M,-10.5,M,,*53
@@ -67,6 +73,9 @@ void Air530z_Process(uint8_t * RxData, uint16_t RxLen) {
     //HAL_UART_Transmit(&huart1, (uint8_t *)RxData, RxLen, HAL_MAX_DELAY);
 }
 
+/**
+  * @brief  Send the data to the computer
+  */
 void Air530z_Send_Data() {
     //-----------------------------
     // Test
@@ -74,6 +83,10 @@ void Air530z_Send_Data() {
     HAL_UART_Transmit_DMA(&huart1, (uint8_t *)Air530zRawData.height, strlen(Air530zRawData.height));
 }
 
+/**
+  * @brief  Set the ODR of the sensor
+  * @param  ODR the ODR to set, Hz is the face and the period is the underlying.
+  */
 void Air530z_Set_ODR(Air530zODR_t ODR) {
     char cmdraw[18];
     sprintf(cmdraw, "PCAS02,%d", (int)ODR);

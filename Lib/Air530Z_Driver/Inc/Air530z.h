@@ -1,12 +1,21 @@
 #ifndef AIR530Z_H
 #define AIR530Z_H
 
+//------------------------
+// Includes
 #include <stdio.h>
 #include <string.h>
 #include <stdint.h>
 #include "usart.h"
-#define RxLength 100
+//------------------------
 
+//------------------------
+// Defines
+#define RxLength 100
+//------------------------
+
+//------------------------
+// Typedefs
 typedef enum {
     DataProcess, DataReceive
 }Air530zState_t;
@@ -26,14 +35,20 @@ typedef struct {
     double lat;
     float lon;
 }Air530zData_t;
+//------------------------
 
+//------------------------
+// Declarations
+// > Variables
 extern Air530zState_t Air530zState;
 extern Air530zRawData_t Air530zRawData;
 extern Air530zData_t Air530zData;
 
+// > Functions
 void Air530z_Init();
 void Air530z_Process(uint8_t *, uint16_t);
 void Air530z_Send_Data();
 void Air530z_Set_ODR(Air530zODR_t);
+//------------------------
 
 #endif //AIR530Z_H
