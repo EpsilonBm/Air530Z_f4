@@ -27,7 +27,11 @@ void Air530z_Init() {
 void Air530z_Process(uint8_t * RxData, uint16_t RxLen) {
     // GGA format : $-GGA,UTCtime,lat,uLat,lon,uLon,FS,numSv,HDOP,msl,uMsl,sep,uSep,diffAge, diffSta * CS<CR><LF>
     // GGA example : $GNGGA,051243.000,3943.53613,N,11610.12052,E,1,21,1.3,44.4,M,-10.5,M,,*53
+    // $GNGGA,115256.000,,,,,0,00,5.9,,,,,,*40
     // Split the data by getting the index of ','
+    //  ,44.4,
+    //  123456
+    //   0123
     int index[17] = {0};
     int j = 1;
     for (int i = 0;i < RxLen;i++) {
@@ -36,7 +40,7 @@ void Air530z_Process(uint8_t * RxData, uint16_t RxLen) {
             j++;
         }
     }
-    if (j < 17) {
+    if (strlen(RxData) < 65) {
         HAL_UART_Transmit_DMA(&huart1, "NO DATA\r\n", 9);
         // Set the state
         Air530zState = DataReceive;
@@ -45,8 +49,11 @@ void Air530z_Process(uint8_t * RxData, uint16_t RxLen) {
     // Get the height
     // 2 for the decimal(and the dot), 4 for the integer
     char height[6] = {0};
-    memcpy(height, RxData + index[9] + 1, index[10] - index[9] - 1);
-    height[index[10] - index[9]] = '\n';
+    //memcpy(height, RxData + index[9] + 1, index[10] - index[9] - 1);
+    for (int i = 0;i < index[10] - index[9] - 1;i++) {
+        height[i] = RxData[index[9] + 1 + i];
+    }
+    height[index[10] - index[9] - 1] = '\n';
     strcpy(Air530zRawData.height, height);
 
     // Send the data
@@ -57,7 +64,7 @@ void Air530z_Process(uint8_t * RxData, uint16_t RxLen) {
 
     //-----------------------------
     // Test
-    //HAL_UART_Transmit_DMA(&huart1, (uint8_t *)RxData, RxLen);
+    //HAL_UART_Transmit(&huart1, (uint8_t *)RxData, RxLen, HAL_MAX_DELAY);
 }
 
 void Air530z_Send_Data() {

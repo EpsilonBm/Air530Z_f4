@@ -83,7 +83,7 @@ void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size) {
     // Test
     //char msg[] = "idle call back";
     //HAL_UART_Transmit_DMA(&huart1, msg, strlen(msg));
-    //HAL_UART_Transmit_DMA(&huart1, (uint8_t *)RxData, Size);
+    HAL_UART_Transmit(&huart1, (uint8_t *)RxData, Size, HAL_MAX_DELAY);
 
     // Reactivate the interrupt
     HAL_UARTEx_ReceiveToIdle_DMA(&huart2, RxData, sizeof(RxData));
@@ -134,7 +134,7 @@ int main(void)
   // Using DMA and the Idle
   HAL_UARTEx_ReceiveToIdle_DMA(&huart2, RxData, sizeof(RxData));
   __HAL_DMA_DISABLE_IT(&hdma_usart2_rx, DMA_IT_HT);
-  Air530z_Set_ODR(_2Hz);
+  Air530z_Set_ODR(_1Hz);
   /* USER CODE END 2 */
 
   /* Infinite loop */
